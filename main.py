@@ -212,33 +212,259 @@ def report(rid:str,request:Request):
 @app.get("/",response_class=HTMLResponse)
 def home(): return HTMLResponse(HTML)
 
-HTML=r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PERSONA | Research Workbench</title><style>
-:root{--bg:#101923;--panel:#172431;--panel2:#1d2d3c;--line:#2a3d4e;--text:#e8eff4;--muted:#9eb0bf;--accent:#8bd3c7;--warn:#e8bd79}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,Segoe UI,sans-serif}.shell{display:grid;grid-template-columns:235px 1fr;min-height:100vh}.side{padding:22px 15px;background:#0c151e;border-right:1px solid var(--line)}.brand{font-size:23px;letter-spacing:.16em;font-weight:800;margin:0 10px}.sub,.small,.muted{color:var(--muted)}.sub{font-size:11px;margin:0 10px 24px}.nav{display:grid;gap:5px}.nav button{background:transparent;text-align:left;border-color:transparent;color:var(--muted)}.nav button.active{background:var(--panel);color:var(--text);border-color:var(--line)}button,input,textarea{font:inherit}button{padding:10px 13px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:9px;cursor:pointer}button.primary{background:var(--accent);color:#11242b;border-color:var(--accent);font-weight:700}button:disabled{opacity:.5}.main{padding:32px clamp(16px,4vw,55px);max-width:1400px;width:100%;margin:auto}.eyebrow,.tag{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--accent)}h1{font-size:clamp(28px,4vw,42px);line-height:1.1;margin:8px 0}.lead{color:var(--muted);margin-bottom:25px}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:15px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:19px;min-width:0}.s12{grid-column:span 12}.s8{grid-column:span 8}.s6{grid-column:span 6}.s4{grid-column:span 4}.section{display:none}.section.active{display:block}.nav button{text-align:left}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.between{display:flex;justify-content:space-between;align-items:center;gap:12px}.pill{border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:11px;color:var(--muted)}.field{display:grid;gap:7px;margin:12px 0}input,textarea{width:100%;padding:11px;color:var(--text);background:#0c151e;border:1px solid var(--line);border-radius:9px}textarea{min-height:170px}.item{border:1px solid var(--line);border-radius:10px;padding:13px;margin:9px 0;background:#13202c}.small{font-size:12px}.demo{border-left:3px solid var(--accent)}.node{display:inline-block;border:1px solid #4d7384;border-radius:8px;padding:9px;margin:4px;font-size:12px}.claim{border-color:#668c80}.toast{display:none;padding:10px;border:1px solid var(--line);border-radius:8px;margin:8px 0}.toast.show{display:block}.footer{font-size:11px;color:var(--muted);margin-top:30px}@media(max-width:820px){.shell{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid var(--line);padding:12px}.brand,.sub{display:inline;margin:0 8px}.nav{display:flex;overflow:auto;margin-top:10px}.nav button{white-space:nowrap}.s8,.s6,.s4{grid-column:span 12}.main{padding:22px 14px}}
-</style></head><body><div class="shell"><aside class="side"><div class="brand">PERSONA</div><div class="sub">RESEARCH WORKBENCH</div><nav class="nav" id="nav"><button class="active" data-p="dashboard">Overview</button><button data-p="new">New analysis</button><button data-p="sources">Source verification</button><button data-p="claims">Claim review</button><button data-p="graph">Evidence graph</button><button data-p="timeline">Timeline</button><button data-p="reports">Reports</button><button data-p="privacy">Privacy & settings</button></nav></aside><main class="main"><div class="eyebrow">Evidence workspace · v0.2.0</div><h1 id="title">Research overview</h1><div class="lead" id="lead">Organize documents, examine claims and separate evidence from interpretation.</div><div class="toast" id="toast"></div>
-<section class="section active" id="dashboard"><div class="grid"><div class="card s8"><div class="tag">Start here</div><h2>From material to reviewable evidence.</h2><p class="muted">Paste text, submit a public URL or upload a document. Or explore a synthetic case without sharing data.</p><button class="primary" onclick="go('new')">Start analysis</button></div><div class="card s4"><div class="tag">Processing</div><h2>Deterministic mode</h2><p class="small">No external LLM, API key or registration required.</p></div><div class="card s12"><div class="between"><h2>Demonstration cases</h2><span class="pill">SYNTHETIC DATA</span></div><div class="grid" id="cases">Loading…</div></div></div></section>
-<section class="section" id="new"><div class="card"><h2>Submit material</h2><div class="row"><button class="primary" id="btext" onclick="mode('text')">Paste text</button><button id="burl" onclick="mode('url')">Public URL</button><button id="bfile" onclick="mode('file')">Upload file</button></div><div id="textmode"><div class="field"><label>Title</label><input id="docTitle" value="Pasted text"></div><div class="field"><label>Text</label><textarea id="txt" placeholder="Paste source text…"></textarea></div></div><div id="urlmode" style="display:none"><div class="field"><label>Public URL</label><input id="url" placeholder="https://example.org/report"></div><p class="small">Private IPs and redirects are blocked. Public HTML/text only.</p></div><div id="filemode" style="display:none"><div class="field"><label>Allowed file</label><input id="file" type="file" accept=".txt,.md,.csv,.json,.html,.htm,.pdf,.docx"></div></div><div class="field"><label><input type="checkbox" id="consent" style="width:auto"> I have the right to submit this material and consent to processing.</label></div><button class="primary" id="submit" onclick="submitData()">Analyze</button><p class="small">Limit 5 MB per upload. User analyses are temporary and may be lost when the free service restarts.</p></div></section>
-<section class="section" id="sources"><div class="card"><h2>Source verification</h2><p class="small">Reachability is not proof of credibility or accuracy.</p><div id="sources">Select a demonstration or submit material.</div></div></section><section class="section" id="claims"><div class="card"><h2>Claim review</h2><p class="small">Extracted sentences are candidate claims, not confirmed facts.</p><div id="claims">No analysis selected.</div></div></section><section class="section" id="graph"><div class="card"><h2>Evidence graph</h2><div id="graph">No graph yet.</div></div></section><section class="section" id="timeline"><div class="card"><h2>Timeline</h2><p class="small">Extracted dates are mentions, not independently verified events.</p><div id="timeline">No timeline yet.</div></div></section><section class="section" id="reports"><div class="card"><div class="between"><h2>Reports</h2><button onclick="loadReports()">Refresh</button></div><div id="reportslist">No reports.</div></div></section><section class="section" id="privacy"><div class="grid"><div class="card s6"><h2>Privacy controls</h2><p>Guest access; no account, browsing history or AI key. Original uploads are parsed in memory. Analysis records stay in temporary server memory.</p><button class="primary" onclick="clearSession()">Delete guest session data</button></div><div class="card s6"><h2>Limits</h2><p>Free hosting can restart or sleep, clearing temporary analyses. Heuristic extraction needs human verification. Do not submit highly sensitive or confidential data.</p></div><div class="card s12"><h2>Permitted use</h2><p>Digital-footprint review is limited to your own accounts or explicitly authorized public profiles. No arbitrary-person dossiers, private-address discovery, tracking, face recognition or location identification.</p></div></div></section>
-<div class="footer">PERSONA · Synthetic training cases · Evidence organization, not an automated truth engine.</div></main></div><script>
-let cur=null, kind='text';const titles={dashboard:['Research overview','Organize documents, examine claims and separate evidence from interpretation.'],new:['New analysis','Submit material with explicit consent.'],sources:['Source verification','Inspect source metadata, provenance and limitations.'],claims:['Claim review','Review candidate claims and their supporting fragments.'],graph:['Evidence graph','Inspect source-to-claim relationships.'],timeline:['Timeline','Review extracted and synthetic dates.'],reports:['Reports','Open or export analyses in this temporary session.'],privacy:['Privacy & settings','Understand retention and remove session data.']};
-function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function say(s){let e=document.getElementById('toast');e.textContent=s;e.className='toast show';setTimeout(function(){e.className='toast'},5500)}
-function go(p){document.querySelectorAll('.section').forEach(function(e){e.classList.toggle('active',e.id===p)});document.querySelectorAll('.nav button').forEach(function(e){e.classList.toggle('active',e.dataset.p===p)});document.getElementById('title').textContent=titles[p][0];document.getElementById('lead').textContent=titles[p][1];if(p==='reports')loadReports();if(p==='sources')renderSources();if(p==='claims')renderClaims();if(p==='graph')renderGraph();if(p==='timeline')renderTimeline()}
-document.getElementById('nav').addEventListener('click',function(e){let b=e.target.closest('button[data-p]');if(b)go(b.dataset.p)});
-async function api(path,opt){let r=await fetch(path,Object.assign({credentials:'same-origin'},opt||{}));let t=await r.text(),d;try{d=JSON.parse(t)}catch(_){d=t}if(!r.ok)throw Error(d.detail||('HTTP '+r.status));return d}
-function mode(k){kind=k;['text','url','file'].forEach(function(x){document.getElementById(x+'mode').style.display=x===k?'block':'none';document.getElementById('b'+x).className=x===k?'primary':''})}
-async function init(){try{let a=await api('/api/cases');document.getElementById('cases').innerHTML=a.map(function(c){return '<div class="card s4 demo"><div class="tag">Synthetic case</div><h3>'+esc(c.title)+'</h3><p class="small">'+esc(c.summary)+'</p><button onclick="openDemo(\''+c.id+'\')">Explore case →</button></div>'}).join('')}catch(e){say(e.message)}}
-async function openDemo(id){try{cur=await api('/api/cases/'+id);renderAll();go('sources');say('Synthetic demonstration opened.')}catch(e){say(e.message)}}
-async function submitData(){if(!document.getElementById('consent').checked){say('Consent is required.');return}let b=document.getElementById('submit');b.disabled=true;try{let d;if(kind==='text'){let text=document.getElementById('txt').value;if(!text.trim())throw Error('Paste text first.');d=await api('/api/analyze/text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:titleFree(text),title:document.getElementById('docTitle').value,consent:true})})}else if(kind==='url'){let url=document.getElementById('url').value;if(!url.trim())throw Error('Enter a URL.');d=await api('/api/analyze/url',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:url,consent:true})})}else{let f=document.getElementById('file').files[0];if(!f)throw Error('Choose a file.');let fd=new FormData();fd.append('file',f);fd.append('consent','true');d=await api('/api/analyze/upload',{method:'POST',body:fd})}cur=d;renderAll();go('claims');say('Analysis ready. Candidate claims remain unverified.')}catch(e){say(e.message)}finally{b.disabled=false}}
-function titleFree(t){return t}
-function renderAll(){renderSources();renderClaims();renderGraph();renderTimeline()}
-function renderSources(){let e=document.getElementById('sources');if(!cur){e.textContent='No source selected.';return}e.innerHTML=(cur.documents||[]).map(function(d){return '<div class="item"><div class="between"><b>'+esc(d.title)+'</b><span class="pill">'+esc(d.id)+'</span></div><p class="small">'+esc(d.source)+' · '+esc(d.date||d.language||'')+'</p><p>'+esc(d.text||d.excerpt||'')+'</p>'+(d.duplicate_of?'<p style="color:var(--warn)">Exact duplicate of '+esc(d.duplicate_of)+'</p>':'')+(d.sha256?'<p class="small">SHA-256: '+esc(d.sha256)+'</p>':'')+'</div>'}).join('')}
-function renderClaims(){let e=document.getElementById('claims');if(!cur){e.textContent='No analysis selected.';return}e.innerHTML=(cur.claims||[]).map(function(c){return '<div class="item"><div class="between"><b>'+esc(c.id)+'</b><span class="pill">'+esc(c.status)+'</span></div><p>'+esc(c.text)+'</p><p class="small">Basis: '+esc(c.basis)+'<br>'+esc(c.note)+'</p></div>'}).join('')||'No candidate claims.'}
-function renderGraph(){let e=document.getElementById('graph');if(!cur){e.textContent='No graph.';return}let ns=(cur.documents||[]).map(function(d){return '<span class="node">'+esc(d.id)+' · '+esc(d.title)+'</span>'}).concat((cur.claims||[]).map(function(c){return '<span class="node claim">'+esc(c.id)+' · '+esc(c.status)+'</span>'})).join('');let es=(cur.edges||[]).map(function(x){return '<div class="small">'+esc(x.from)+' → '+esc(x.to)+' ['+esc(x.type)+']</div>'}).join('');e.innerHTML=ns+'<hr>'+es}
-function renderTimeline(){let e=document.getElementById('timeline');if(!cur){e.textContent='No timeline.';return}e.innerHTML=(cur.timeline||[]).slice().sort(function(a,b){return a.date.localeCompare(b.date)}).map(function(x){return '<div class="item"><b>'+esc(x.date)+'</b><p>'+esc(x.event)+'</p><span class="small">Source: '+esc(x.source)+'</span></div>'}).join('')||'No date mentions.'}
-async function loadReports(){try{let rows=await api('/api/analysis');document.getElementById('reportslist').innerHTML=rows.map(function(r){return '<div class="item"><b>'+esc(r.title)+'</b><p class="small">'+esc(r.created)+'</p><div class="row"><button onclick="openRecord(\''+r.id+'\')">Open</button><button onclick="pdf(\''+r.id+'\')">PDF</button><button onclick="delRecord(\''+r.id+'\')">Delete</button></div></div>'}).join('')||'No reports in this guest session.'}catch(e){say(e.message)}}
-async function openRecord(id){try{cur=await api('/api/analysis/'+id);renderAll();go('claims')}catch(e){say(e.message)}}
-function pdf(id){location.href='/api/analysis/'+id+'/report.pdf'}
-async function delRecord(id){try{await api('/api/analysis/'+id,{method:'DELETE'});loadReports();say('Analysis deleted.')}catch(e){say(e.message)}}
-async function clearSession(){if(!confirm('Delete all analysis data in this guest session?'))return;try{await api('/api/session',{method:'DELETE'});cur=null;renderAll();loadReports();say('Guest session deleted.')}catch(e){say(e.message)}}
-init();
-</script></body></html>"""
+HTML=r"""<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PERSONA — Проверка материалов</title>
+<style>
+:root{--bg:#101923;--panel:#192735;--panel2:#213444;--line:#33495b;--text:#edf3f7;--muted:#a9bac7;--accent:#8bd3c7;--warn:#f0c779;--good:#93d6a8;--bad:#ee9b9b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{width:min(900px,100% - 28px);margin:0 auto;padding:32px 0 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:38px}
+.brand{font-size:24px;font-weight:850;letter-spacing:.17em}
+.tag{border:1px solid var(--line);border-radius:99px;padding:5px 11px;color:var(--muted);font-size:12px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.08;margin:0 0 12px}
+h2{font-size:22px;margin:0 0 10px}
+p{margin:8px 0}
+.muted{color:var(--muted)}
+.lead{font-size:17px;color:var(--muted);max-width:700px;margin-bottom:26px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;margin:18px 0}
+textarea{width:100%;min-height:180px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:15px;background:#0c151e;color:var(--text);font:inherit;outline:none}
+textarea:focus{border-color:var(--accent);box-shadow:0 0 0 2px #8bd3c722}
+textarea::placeholder{color:#718696}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:14px}
+button,.filelabel{font:inherit;border:1px solid var(--line);border-radius:11px;padding:12px 16px;background:var(--panel2);color:var(--text);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#10242a;font-weight:800;min-width:190px}
+button:disabled{opacity:.55;cursor:wait}
+.filelabel{display:inline-flex;align-items:center;gap:8px}
+input[type=file]{display:none}
+.consent{display:flex;align-items:flex-start;gap:10px;color:var(--muted);font-size:13px;margin-top:16px}
+.consent input{margin-top:4px;accent-color:#8bd3c7}
+.notice{border-left:3px solid var(--warn);padding:10px 13px;background:#f0c77910;color:var(--muted);font-size:13px;border-radius:0 8px 8px 0;margin-top:16px}
+.error{display:none;background:#512c2c;color:#ffd8d8;padding:12px 14px;border-radius:10px;margin-top:12px}
+.error.show{display:block}
+#result{display:none}
+.summary{font-size:18px;margin:8px 0 18px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:15px 0}
+.stat{background:#101c27;border:1px solid var(--line);border-radius:12px;padding:13px}
+.stat strong{display:block;font-size:25px}
+.stat span{color:var(--muted);font-size:12px}
+.item{background:#101c27;border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
+.item p{overflow-wrap:anywhere}
+.pill{display:inline-block;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:3px 8px}
+.claimid{font-weight:800;color:var(--accent)}
+.good{color:var(--good)}.warn{color:var(--warn)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.demo{margin-top:26px}
+.demo button{font-size:13px;padding:9px 11px}
+hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+footer{font-size:12px;color:var(--muted);margin-top:32px}
+.hidden{display:none!important}
+@media(max-width:620px){.wrap{padding-top:20px}.panel{padding:16px}.stats{grid-template-columns:1fr 1fr}button.primary{width:100%}.controls{align-items:stretch}.filelabel{justify-content:center}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header><div class="brand">PERSONA</div><div class="tag">ПРОСТОЙ РЕЖИМ</div></header>
+
+<section>
+<h1>Что нужно проверить?</h1>
+<p class="lead">Вставь текст документа или ссылку на публичную страницу. PERSONA выделит утверждения, даты и возможные повторы, а затем подготовит отчёт.</p>
+<div class="panel">
+  <label for="material"><strong>1. Вставь материал сюда</strong></label>
+  <textarea id="material" placeholder="Вставь текст документа или публичную ссылку, например https://example.org/report ..."></textarea>
+  <div class="controls">
+    <button class="primary" id="checkBtn" type="button">ПРОВЕРИТЬ МАТЕРИАЛ</button>
+    <label class="filelabel" for="fileInput">📎 Прикрепить файл</label>
+    <input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.html,.htm,.pdf,.docx">
+    <span class="muted" id="fileName">Файл не выбран</span>
+  </div>
+  <label class="consent"><input id="consent" type="checkbox"><span>У меня есть право передать этот материал, и я согласен на его обработку.</span></label>
+  <div class="notice"><strong>Важно:</strong> сейчас PERSONA анализирует то, что ты вставил или загрузил. Он пока не ищет самостоятельно по всему интернету. Не загружай секретные, оперативные или персональные данные.</div>
+  <div class="error" id="error"></div>
+</div>
+</section>
+
+<section id="result" class="panel">
+  <div class="tag">РЕЗУЛЬТАТ ПРОВЕРКИ</div>
+  <h2 id="resultTitle">Материал обработан</h2>
+  <p class="summary" id="resultSummary"></p>
+  <div class="stats">
+    <div class="stat"><strong id="claimCount">0</strong><span>утверждений выделено</span></div>
+    <div class="stat"><strong id="dateCount">0</strong><span>дат найдено</span></div>
+    <div class="stat"><strong id="dupCount">0</strong><span>совпадений и повторов</span></div>
+  </div>
+  <h2>Что нашла система</h2>
+  <div id="claimsList"></div>
+  <hr>
+  <h2>Даты в материале</h2>
+  <div id="datesList"></div>
+  <hr>
+  <h2>Совпадения</h2>
+  <div id="duplicatesList"></div>
+  <div class="notice">Автоматически выделенный текст — это подсказки для проверки, а не доказанные факты. Сверь каждое важное утверждение с исходным документом.</div>
+  <div class="actions">
+    <button class="primary" id="pdfBtn" type="button">СКАЧАТЬ ОТЧЁТ PDF</button>
+    <button id="againBtn" type="button">ПРОВЕРИТЬ ДРУГОЙ МАТЕРИАЛ</button>
+  </div>
+</section>
+
+<section class="demo">
+  <p class="muted"><strong>Хочешь сначала попробовать?</strong> Открой учебный пример — реальные документы не нужны.</p>
+  <div class="controls">
+    <button type="button" data-demo="harbor">Пример: документы и противоречия</button>
+    <button type="button" data-demo="climate">Пример: цифры и отчётность</button>
+    <button type="button" data-demo="research">Пример: первоисточник и копии</button>
+  </div>
+</section>
+<footer>PERSONA · Учебный и исследовательский инструмент. Бесплатный сервер может перезапускаться; временные пользовательские анализы могут исчезнуть.</footer>
+</main>
+
+<script>
+let current = null;
+const $ = id => document.getElementById(id);
+function esc(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[ch]));
+}
+function showError(message) {
+  $("error").textContent = message;
+  $("error").classList.add("show");
+}
+function clearError() {
+  $("error").textContent = "";
+  $("error").classList.remove("show");
+}
+async function api(path, options) {
+  const response = await fetch(path, Object.assign({credentials:"same-origin"}, options || {}));
+  const bodyText = await response.text();
+  let data;
+  try { data = JSON.parse(bodyText); } catch (_) { data = bodyText; }
+  if (!response.ok) throw new Error(data && data.detail ? data.detail : "Ошибка сервера (" + response.status + ").");
+  return data;
+}
+$("fileInput").addEventListener("change", () => {
+  const file = $("fileInput").files[0];
+  $("fileName").textContent = file ? file.name : "Файл не выбран";
+  if (file) $("material").value = "";
+});
+$("material").addEventListener("input", () => {
+  if ($("material").value.trim()) {
+    $("fileInput").value = "";
+    $("fileName").textContent = "Файл не выбран";
+  }
+});
+function render(record) {
+  current = record;
+  const docs = record.documents || [];
+  const claims = record.claims || [];
+  const dates = record.timeline || [];
+  let duplicates = [];
+  for (const d of docs) {
+    if (d.duplicate_of) duplicates.push({title:d.title, kind:"Точное совпадение", target:d.duplicate_of});
+    for (const target of (d.similar_to || [])) duplicates.push({title:d.title, kind:"Похожий текст", target});
+    for (const edge of (record.edges || [])) {
+      if (edge.from === d.id && edge.to && (edge.type === "duplicate" || edge.type === "similar")) {
+        duplicates.push({title:d.title, kind:edge.type === "duplicate" ? "Точное совпадение" : "Похожий текст", target:edge.to});
+      }
+    }
+  }
+  $("claimCount").textContent = claims.length;
+  $("dateCount").textContent = dates.length;
+  $("dupCount").textContent = duplicates.length;
+  $("resultTitle").textContent = record.title || "Материал обработан";
+  $("resultSummary").textContent = record.report && record.report.summary
+    ? record.report.summary
+    : "Материал обработан. Ниже показаны утверждения и связи из учебного примера.";
+  $("claimsList").innerHTML = claims.length ? claims.map(c =>
+    '<div class="item"><span class="claimid">' + esc(c.id) + '</span> <span class="pill">ТРЕБУЕТ ПРОВЕРКИ</span><p>' + esc(c.text) + '</p><p class="muted">' + esc(c.note || "Проверь исходный фрагмент.") + '</p></div>'
+  ).join("") : '<p class="muted">Утверждения не выделены.</p>';
+  $("datesList").innerHTML = dates.length ? dates.map(d =>
+    '<div class="item"><strong>' + esc(d.date) + '</strong><p>' + esc(d.event) + '</p><span class="muted">Источник: ' + esc(d.source) + '</span></div>'
+  ).join("") : '<p class="muted">Даты не обнаружены.</p>';
+  $("duplicatesList").innerHTML = duplicates.length ? duplicates.map(d =>
+    '<div class="item"><strong>' + esc(d.kind) + '</strong><p>' + esc(d.title) + ' — связано с ' + esc(d.target) + '</p></div>'
+  ).join("") : '<p class="muted">Совпадений не найдено в доступных материалах.</p>';
+  $("pdfBtn").classList.toggle("hidden", !record.id);
+  $("result").style.display = "block";
+  $("result").scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function analyze() {
+  clearError();
+  if (!$("consent").checked) {
+    showError("Сначала отметь согласие на обработку материала.");
+    return;
+  }
+  const file = $("fileInput").files[0];
+  const text = $("material").value.trim();
+  if (!file && !text) {
+    showError("Вставь текст, добавь публичную ссылку или прикрепи файл.");
+    return;
+  }
+  const button = $("checkBtn");
+  button.disabled = true;
+  button.textContent = "ПРОВЕРЯЮ…";
+  try {
+    let result;
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) throw new Error("Файл больше 5 МБ. Выбери файл поменьше.");
+      const data = new FormData();
+      data.append("file", file);
+      data.append("consent", "true");
+      result = await api("/api/analyze/upload", {method:"POST",body:data});
+    } else if (/^https?:\/\//i.test(text)) {
+      result = await api("/api/analyze/url", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({url:text,consent:true})
+      });
+    } else {
+      result = await api("/api/analyze/text", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({text:text,title:"Материал для проверки",consent:true})
+      });
+    }
+    render(result);
+  } catch (error) {
+    showError(error.message || "Не удалось обработать материал. Попробуй ещё раз.");
+  } finally {
+    button.disabled = false;
+    button.textContent = "ПРОВЕРИТЬ МАТЕРИАЛ";
+  }
+}
+$("checkBtn").addEventListener("click", analyze);
+$("pdfBtn").addEventListener("click", () => {
+  if (current && current.id) window.location.href = "/api/analysis/" + encodeURIComponent(current.id) + "/report.pdf";
+});
+$("againBtn").addEventListener("click", () => {
+  current = null;
+  $("result").style.display = "none";
+  $("material").value = "";
+  $("fileInput").value = "";
+  $("fileName").textContent = "Файл не выбран";
+  $("consent").checked = false;
+  clearError();
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+document.querySelectorAll("[data-demo]").forEach(button => {
+  button.addEventListener("click", async () => {
+    clearError();
+    button.disabled = true;
+    try {
+      const example = await api("/api/cases/" + button.dataset.demo);
+      render(example);
+    } catch (error) {
+      showError(error.message || "Не удалось открыть пример.");
+    } finally {
+      button.disabled = false;
+    }
+  });
+});
+</script>
+</body>
+</html>"""
