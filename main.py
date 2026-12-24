@@ -190,7 +190,55 @@ async def analyze_url(request:Request,response:Response,body:dict):
  else: raise HTTPException(415,"Only public HTML and plain-text sources are supported.")
  sid=sid_for(request); rate_guard(sid); result=add_record(text,url[:150],url,sid); result["documents"][0]["url"]=url
  response.set_cookie(COOKIE,sid,httponly=True,secure=request.url.scheme=="https",samesite="strict",max_age=7*86400); return result
-@app.get("/api/analysis")
+
+@app.post("/api/analyze/uploads")
+async def analyze_uploads(request:Request,response:Response,consent:bool=Form(False),files:list[UploadFile]=File(...)):
+ if not consent: raise HTTPException(400,"Explicit consent is required.")
+ if not files or len(files)>20: raise HTTPException(400,"Choose between 1 and 20 documents.")
+ sid=sid_for(request); rate_guard(sid); results=[]
+ for file in files:
+  name=(file.filename or "upload").strip(); ext=name.rsplit(".",1)[-1].lower() if "." in name else ""
+  if ext not in {"txt","md","csv","json","html","htm","pdf","docx"}: raise HTTPException(415,"Allowed: TXT, MD, CSV, JSON, HTML, PDF, DOCX.")
+  raw=await file.read(MAX_UPLOAD+1)
+  if len(raw)>MAX_UPLOAD: raise HTTPException(413,"Each file must be 5 MB or smaller.")
+  try:
+   if ext in {"txt","md","csv","json"}: text=raw.decode("utf-8-sig")
+   elif ext in {"html","htm"}: text=BeautifulSoup(raw.decode("utf-8","replace"),"html.parser").get_text(" ",strip=True)
+   elif ext=="pdf": text="\\n".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(raw)).pages[:100])
+   else: text="\\n".join(p.text for p in DocxDocument(io.BytesIO(raw)).paragraphs)
+  except Exception: raise HTTPException(400,"Could not read one of the selected documents.")
+  if not text.strip(): raise HTTPException(400,"One of the selected files contains no extractable text.")
+  results.append(add_record(text,name,"User upload",sid))
+ response.set_cookie(COOKIE,sid,httponly=True,secure=request.url.scheme=="https",samesite="strict",max_age=7*86400)
+ return {"count":len(results),"analyses":results,"message":"Documents processed separately. Compare their claims, dates and duplicate indicators in the results."}
+
+@app.get("/api/search")
+async def public_search(q:str):
+ q=q.strip()
+ if len(q)<3 or len(q)>240: raise HTTPException(400,"Enter a search phrase between 3 and 240 characters.")
+ # Public-web discovery only. This endpoint does not identify, locate or track private individuals.
+ try:
+  async with httpx.AsyncClient(timeout=12,follow_redirects=True,headers={"User-Agent":"Mozilla/5.0 PERSONA public research"}) as client:
+   response=await client.get("https://www.google.com/search",params={"q":q,"num":10})
+  if response.status_code>=400: raise RuntimeError("Search provider unavailable")
+  soup=BeautifulSoup(response.text,"html.parser")
+  results=[]
+  for node in soup.select("div.MjjYud"):
+   a=node.select_one("a[href^='http']")
+   h=node.select_one("h3")
+   if not a or not h: continue
+   url=a.get("href","")
+   parsed=urlparse(url)
+   if parsed.scheme not in ("http","https") or not parsed.hostname: continue
+   snippet=node.select_one(".VwiC3b")
+   results.append({"title":h.get_text(" ",strip=True),"url":url,"snippet":snippet.get_text(" ",strip=True) if snippet else "Open the public source to review its content."})
+   if len(results)>=10: break
+  if not results: raise RuntimeError("No readable search results were returned.")
+  return {"query":q,"provider":"Google web results","count":len(results),"results":results,
+   "notice":"Search snippets are leads, not verified facts. Open and assess original sources; results may be incomplete or personalized."}
+ except Exception:
+  raise HTTPException(502,"Public web search is temporarily unavailable. Try again later.")
+\n@app.get("/api/analysis")
 def analyses(request:Request):
  sid=request.cookies.get(COOKIE)
  if not sid or sid not in SESSIONS: return []
@@ -272,18 +320,24 @@ footer{font-size:12px;color:var(--muted);margin-top:32px}
 
 <section>
 <h1>Что нужно проверить?</h1>
-<p class="lead">Вставь текст документа или ссылку на публичную страницу. PERSONA выделит утверждения, даты и возможные повторы, а затем подготовит отчёт.</p>
+<p class="lead">Напиши, что нужно найти. PERSONA выполнит поиск по открытым веб-страницам или проверит загруженные документы. Можно использовать оба способа.</p>
 <div class="panel">
-  <label for="material"><strong>1. Вставь материал сюда</strong></label>
-  <textarea id="material" placeholder="Вставь текст документа или публичную ссылку, например https://example.org/report ..."></textarea>
-  <div class="controls">
-    <button class="primary" id="checkBtn" type="button">ПРОВЕРИТЬ МАТЕРИАЛ</button>
-    <label class="filelabel" for="fileInput">📎 Прикрепить файл</label>
-    <input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.html,.htm,.pdf,.docx">
-    <span class="muted" id="fileName">Файл не выбран</span>
+  <label for="material"><strong>Что нужно найти или проверить?</strong></label>
+  <textarea id="material" placeholder="Например: найди все публичные упоминания организации X, сравни даты и цифры с моими документами..."></textarea>
+  <div class="controls" role="group" aria-label="Режим поиска">
+    <label><input type="radio" name="mode" value="web" checked> Искать в интернете</label>
+    <label><input type="radio" name="mode" value="docs"> Проверить документы</label>
+    <label><input type="radio" name="mode" value="all"> Интернет + документы</label>
   </div>
+  <div class="controls">
+    <button class="primary" id="checkBtn" type="button">НАЙТИ И ПРОВЕРИТЬ</button>
+    <label class="filelabel" for="fileInput">📎 Прикрепить документы</label>
+    <input id="fileInput" type="file" multiple accept=".txt,.md,.csv,.json,.html,.htm,.pdf,.docx">
+    <span class="muted" id="fileName">Документы не выбраны</span>
+  </div>
+  <div id="webResults"></div>
   <label class="consent"><input id="consent" type="checkbox"><span>У меня есть право передать этот материал, и я согласен на его обработку.</span></label>
-  <div class="notice"><strong>Важно:</strong> сейчас PERSONA анализирует то, что ты вставил или загрузил. Он пока не ищет самостоятельно по всему интернету. Не загружай секретные, оперативные или персональные данные.</div>
+  <div class="notice"><strong>Важно:</strong> веб-поиск показывает публичные результаты и ссылки, но не гарантирует полноту. Не загружай секретные, оперативные или персональные данные.</div>
   <div class="error" id="error"></div>
 </div>
 </section>
@@ -348,9 +402,8 @@ async function api(path, options) {
   return data;
 }
 $("fileInput").addEventListener("change", () => {
-  const file = $("fileInput").files[0];
-  $("fileName").textContent = file ? file.name : "Файл не выбран";
-  if (file) $("material").value = "";
+  const files = Array.from($("fileInput").files || []);
+  $("fileName").textContent = files.length ? files.length + " файл(ов): " + files.map(f=>f.name).join(", ") : "Документы не выбраны";
 });
 $("material").addEventListener("input", () => {
   if ($("material").value.trim()) {
@@ -399,42 +452,44 @@ async function analyze() {
     showError("Сначала отметь согласие на обработку материала.");
     return;
   }
-  const file = $("fileInput").files[0];
+  const files = Array.from($("fileInput").files || []);
   const text = $("material").value.trim();
-  if (!file && !text) {
-    showError("Вставь текст, добавь публичную ссылку или прикрепи файл.");
-    return;
-  }
+  const mode = document.querySelector('input[name="mode"]:checked').value;
+  if (!text && !files.length) { showError("Напиши поисковый запрос или прикрепи документы."); return; }
+  if (mode === "docs" && !files.length) { showError("Для этого режима прикрепи документы."); return; }
+  if (mode === "web" && !text) { showError("Напиши, что нужно найти в интернете."); return; }
   const button = $("checkBtn");
   button.disabled = true;
   button.textContent = "ПРОВЕРЯЮ…";
   try {
     let result;
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) throw new Error("Файл больше 5 МБ. Выбери файл поменьше.");
-      const data = new FormData();
-      data.append("file", file);
-      data.append("consent", "true");
-      result = await api("/api/analyze/upload", {method:"POST",body:data});
-    } else if (/^https?:\/\//i.test(text)) {
-      result = await api("/api/analyze/url", {
-        method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({url:text,consent:true})
-      });
-    } else {
-      result = await api("/api/analyze/text", {
-        method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({text:text,title:"Материал для проверки",consent:true})
-      });
+    $("webResults").innerHTML = "";
+    if (mode === "web" || mode === "all") {
+      const web = await api("/api/search?q=" + encodeURIComponent(text));
+      $("webResults").innerHTML = '<h2>Найдено в открытом интернете: ' + web.count + '</h2>' +
+        web.results.map((item,i)=>'<div class="item"><strong>'+ (i+1) + '. ' + esc(item.title) + '</strong><p>'+esc(item.snippet)+'</p><p><a href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer">Открыть источник ↗</a></p></div>').join("") +
+        '<p class="notice">'+esc(web.notice)+'</p>';
     }
-    render(result);
+    if (files.length) {
+      if (files.some(file => file.size > 5 * 1024 * 1024)) throw new Error("Каждый файл должен быть не больше 5 МБ.");
+      const data = new FormData();
+      files.forEach(file => data.append("files", file));
+      data.append("consent", "true");
+      const batch = await api("/api/analyze/uploads", {method:"POST",body:data});
+      $("webResults").innerHTML += '<h2>Обработано документов: '+batch.count+'</h2>' +
+        batch.analyses.map((a,i)=>'<div class="item"><strong>'+esc(a.title)+'</strong><p>'+esc(a.report.summary)+'</p><p>'+a.claims.length+' утверждений; '+a.timeline.length+' дат.</p></div>').join("");
+    } else if (mode === "docs") {
+      throw new Error("Прикрепи хотя бы один документ.");
+    }
+    if (mode === "all" && !files.length) throw new Error("Для совместной проверки прикрепи документы.");
+    if (mode === "docs" && files.length) $("webResults").innerHTML = '<p class="notice">Документы обработаны по отдельности. Сравнение между файлами и сводные выводы пока требуют следующего этапа разработки.</p>' + $("webResults").innerHTML;
+    $("result").style.display = "block";
+    $("result").scrollIntoView({behavior:"smooth",block:"start"});
   } catch (error) {
     showError(error.message || "Не удалось обработать материал. Попробуй ещё раз.");
   } finally {
     button.disabled = false;
-    button.textContent = "ПРОВЕРИТЬ МАТЕРИАЛ";
+    button.textContent = "НАЙТИ И ПРОВЕРИТЬ";
   }
 }
 $("checkBtn").addEventListener("click", analyze);
