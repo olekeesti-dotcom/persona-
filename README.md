@@ -1,45 +1,51 @@
-# PERSONA — Research Workbench
 
-PERSONA is a public, guest-access research workbench for organizing source material, extracting candidate claims, reviewing contradictions and exporting analytical reports.
+# PERSONA — Simple Evidence Review
 
-## Features
+PERSONA is a lightweight workbench for checking material a user already has. The primary interface is deliberately simple and in Russian: paste text or a public URL, optionally attach a document, confirm consent, then press **ПРОВЕРИТЬ МАТЕРИАЛ**.
 
-- No mandatory registration and no user API keys.
-- Three synthetic educational demonstration cases.
-- Paste text, submit public HTML/text URL, or upload TXT, MD, CSV, JSON, HTML, PDF or DOCX.
-- Metadata extraction, heuristic language detection, exact and approximate duplicate indicators.
-- Candidate claim extraction with source fragments.
-- Source review, evidence relationships, timeline and PDF report.
-- Explicit consent, guest-session isolation and session deletion.
-- Deterministic processing; no LLM is required.
+## What it does
+
+- Extracts candidate sentences from submitted text.
+- Collects explicit date mentions.
+- Computes SHA-256 over extracted UTF-8 text.
+- Flags exact and approximate text duplicates within the same guest session.
+- Creates a basic evidence relationship view and PDF report.
+- Provides synthetic demonstrations that can be opened without uploading anything.
+- Requires explicit consent and supports guest-session deletion.
+
+## Important: this is not an internet search engine
+
+PERSONA analyzes the text, URL or file the user provides. Typing a question, person's name, place or topic does not start an independent search across the web. A public URL can be fetched if it is a supported public HTML or plain-text resource. The project does not support arbitrary-person dossiers, private-address discovery, tracking, facial recognition or location identification.
+
+Extracted sentences are candidate claims, not verified facts. Date strings are mentions, not confirmed events. Similarity is a review signal, not proof of copying or coordination. Human review is required.
+
+## Supported inputs
+
+- Paste text.
+- Submit a public HTTP(S) URL (HTML or plain text only).
+- Upload TXT, MD, CSV, JSON, HTML, PDF or DOCX (up to 5 MB).
+
+Scanned-image OCR, image/video analysis and independent source-credibility assessment are not implemented.
 
 ## Free deployment
 
-This repository is configured for a free Render Python web service in Frankfurt. The service sleeps after inactivity and has limited compute. Guest analysis records are held in process memory and may be lost when the service restarts or sleeps. Synthetic cases remain bundled in the source and are always available. This free profile does not provide durable user storage or guaranteed uptime.
-
-To deploy, connect this public repository to Render and create the service from `render.yaml`. The health endpoint is `/healthz`.
+The repository is configured for a free Render Python web service in Frankfurt. The service may sleep after inactivity, has limited compute and uses in-memory guest records. Analyses may be lost when the process restarts. Do not submit confidential, sensitive, regulated or operational information.
 
 ## Local development
 
-```bash
+~~~bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn main:app --reload
-```
+~~~
 
-Open `http://127.0.0.1:8000`.
+Open http://127.0.0.1:8000.
 
 ## Tests
 
-```bash
+~~~bash
 pytest -q
-```
+~~~
 
-## Important limitations
-
-PERSONA is an evidence organization aid, not an automated truth engine. Extracted sentences are candidate claims. URL reachability is not proof of source reliability. Dates are text mentions. Human verification is essential. Do not submit confidential or highly sensitive material to the public free demo.
-
-Digital-footprint review is restricted to the user's own accounts or explicitly authorized public profiles. The application does not support arbitrary-person dossiers, private-address discovery, tracking, facial recognition or location identification.
-
-See [ARCHITECTURE.md](ARCHITECTURE.md), [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md).
+See ARCHITECTURE.md, PRIVACY.md and SECURITY.md for implementation details and limitations.

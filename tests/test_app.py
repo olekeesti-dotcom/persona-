@@ -56,3 +56,14 @@ def test_dashboard():
 
 def test_unknown_case():
     assert client.get("/api/cases/not-found").status_code == 404
+
+
+def test_simple_russian_operator_interface():
+    response = client.get("/")
+    assert response.status_code == 200
+    page = response.text
+    assert 'lang="ru"' in page
+    assert "Что нужно проверить?" in page
+    assert "ПРОВЕРИТЬ МАТЕРИАЛ" in page
+    assert "Прикрепить файл" in page
+    assert "не ищет самостоятельно по всему интернету" in page
