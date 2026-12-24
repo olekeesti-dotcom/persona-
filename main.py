@@ -71,8 +71,13 @@ def prune():
 def sid_for(request:Request)->str:
  sid=request.cookies.get(COOKIE)
  if not sid or sid not in SESSIONS:
-  sid=secrets.token_urlsafe(24); SESSIONS[sid]={"created":time.time(),"records":{}}
+  sid=secrets.token_urlsafe(24); SESSIONS[sid]={"created":time.time(),"records":{},"events":[]}
  return sid
+def rate_guard(sid:str):
+ now=time.time(); events=[x for x in SESSIONS[sid].get("events",[]) if now-x<3600]
+ if len(events)>=30: raise HTTPException(429,"Guest session limit: 30 submissions per hour.")
+ if len(SESSIONS[sid]["records"])>=20: raise HTTPException(429,"Guest session limit: 20 analyses. Delete older records to continue.")
+ events.append(now); SESSIONS[sid]["events"]=events
 def dates(text:str)->list[str]:
  return sorted(set(re.findall(r"\b(?:19|20)\d{2}[-/](?:0?[1-9]|1[0-2])[-/](?:0?[1-9]|[12]\d|3[01])\b",text)))
 def language(text:str)->str:
@@ -148,7 +153,7 @@ def case(cid:str):
 @app.post("/api/analyze/text")
 def analyze_text(body:Submission,request:Request,response:Response):
  if not body.consent: raise HTTPException(400,"Explicit consent is required.")
- sid=sid_for(request); result=add_record(body.text,body.title,"User-submitted text",sid)
+ sid=sid_for(request); rate_guard(sid); result=add_record(body.text,body.title,"User-submitted text",sid)
  response.set_cookie(COOKIE,sid,httponly=True,secure=request.url.scheme=="https",samesite="strict",max_age=7*86400)
  return result
 @app.post("/api/analyze/upload")
@@ -165,7 +170,7 @@ async def analyze_upload(request:Request,response:Response,consent:bool=False,fi
   else: text="\n".join(p.text for p in DocxDocument(io.BytesIO(raw)).paragraphs)
  except Exception as e: raise HTTPException(400,"Could not parse document: "+str(e)[:120])
  if not text.strip(): raise HTTPException(400,"No extractable text found.")
- sid=sid_for(request); result=add_record(text,name,"User upload",sid); result["documents"][0]["format"]=ext
+ sid=sid_for(request); rate_guard(sid); result=add_record(text,name,"User upload",sid); result["documents"][0]["format"]=ext
  response.set_cookie(COOKIE,sid,httponly=True,secure=request.url.scheme=="https",samesite="strict",max_age=7*86400); return result
 @app.post("/api/analyze/url")
 async def analyze_url(request:Request,response:Response,body:dict):
@@ -183,7 +188,7 @@ async def analyze_url(request:Request,response:Response,body:dict):
  if "text/html" in typ: text=BeautifulSoup(r.text,"html.parser").get_text(" ",strip=True)
  elif "text/plain" in typ: text=r.text
  else: raise HTTPException(415,"Only public HTML and plain-text sources are supported.")
- sid=sid_for(request); result=add_record(text,url[:150],url,sid); result["documents"][0]["url"]=url
+ sid=sid_for(request); rate_guard(sid); result=add_record(text,url[:150],url,sid); result["documents"][0]["url"]=url
  response.set_cookie(COOKIE,sid,httponly=True,secure=request.url.scheme=="https",samesite="strict",max_age=7*86400); return result
 @app.get("/api/analysis")
 def analyses(request:Request):
