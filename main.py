@@ -251,7 +251,8 @@ async def public_search(q:str):
    "notice":"Search snippets are leads, not verified facts. Open and assess original sources; results may be incomplete or personalized."}
  except Exception:
   raise HTTPException(502,"Public web search is temporarily unavailable. Try again later.")
-\n@app.get("/api/analysis")
+
+@app.get("/api/analysis")
 def analyses(request:Request):
  sid=request.cookies.get(COOKIE)
  if not sid or sid not in SESSIONS: return []
