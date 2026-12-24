@@ -101,7 +101,9 @@ def add_record(text:str,title:str,source:str,sid:str)->dict:
  SESSIONS[sid]["records"][rec["id"]]=rec
  return public_record(rec)
 def public_record(r:dict)->dict:
- return {k:v for k,v in r.items() if k not in ("created",)}
+ clean={k:v for k,v in r.items() if k not in ("created",)}
+ clean["documents"]=[{k:v for k,v in d.items() if k != "_text"} for d in clean.get("documents",[])]
+ return clean
 def own_record(request:Request,rid:str):
  sid=request.cookies.get(COOKIE)
  if not sid or sid not in SESSIONS or rid not in SESSIONS[sid]["records"]: raise HTTPException(404,"Analysis not found in this guest session.")
