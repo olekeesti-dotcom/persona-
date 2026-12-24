@@ -157,7 +157,7 @@ def analyze_text(body:Submission,request:Request,response:Response):
  response.set_cookie(COOKIE,sid,httponly=True,secure=request.url.scheme=="https",samesite="strict",max_age=7*86400)
  return result
 @app.post("/api/analyze/upload")
-async def analyze_upload(request:Request,response:Response,consent:bool=Form(False),file:UploadFile=File(...):
+async def analyze_upload(request:Request,response:Response,consent:bool=Form(False),file:UploadFile=File(...)):
  if not consent: raise HTTPException(400,"Explicit consent is required.")
  name=(file.filename or "upload").strip(); ext=name.rsplit(".",1)[-1].lower() if "." in name else ""
  if ext not in {"txt","md","csv","json","html","htm","pdf","docx"}: raise HTTPException(415,"Allowed: TXT, MD, CSV, JSON, HTML, PDF, DOCX.")
