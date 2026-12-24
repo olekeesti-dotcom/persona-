@@ -1,42 +1,45 @@
 # PERSONA — Research Workbench
 
-A privacy-conscious, browser-based tool for organizing documents into reviewable evidence records. The application includes three synthetic educational cases and a deterministic analysis engine; no user API key or external LLM is required.
+PERSONA is a public, guest-access research workbench for organizing source material, extracting candidate claims, reviewing contradictions and exporting analytical reports.
 
-## Launch
+## Features
 
-This repository contains the tested PERSONA 0.1.0 source bundle in `release/source-parts/`. The root Dockerfile reconstructs the archive during image build and launches the FastAPI application.
+- No mandatory registration and no user API keys.
+- Three synthetic educational demonstration cases.
+- Paste text, submit public HTML/text URL, or upload TXT, MD, CSV, JSON, HTML, PDF or DOCX.
+- Metadata extraction, heuristic language detection, exact and approximate duplicate indicators.
+- Candidate claim extraction with source fragments.
+- Source review, evidence relationships, timeline and PDF report.
+- Explicit consent, guest-session isolation and session deletion.
+- Deterministic processing; no LLM is required.
 
-For a local checkout, reassemble and extract the source with:
+## Free deployment
+
+This repository is configured for a free Render Python web service in Frankfurt. The service sleeps after inactivity and has limited compute. Guest analysis records are held in process memory and may be lost when the service restarts or sleeps. Synthetic cases remain bundled in the source and are always available. This free profile does not provide durable user storage or guaranteed uptime.
+
+To deploy, connect this public repository to Render and create the service from `render.yaml`. The health endpoint is `/healthz`.
+
+## Local development
 
 ```bash
-cat release/source-parts/*.b64 | base64 -d > persona-source.zip
-unzip persona-source.zip
-cd PERSONA
+python -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-PERSONA_COOKIE_SECURE=false uvicorn app.main:app --host 0.0.0.0 --port 8000
+uvicorn main:app --reload
 ```
 
-## Free deployment profile
+Open `http://127.0.0.1:8000`.
 
-The Render service is configured for the free web-service plan. It uses ephemeral local SQLite storage: analysis records are session-scoped and expire, but can be lost when the free instance restarts or spins down. The synthetic case library is part of the source bundle and remains available. A paid persistent disk or managed database is needed for durable user analysis storage.
+## Tests
 
-## Analytical limits
+```bash
+pytest -q
+```
 
-PERSONA is an evidence organization tool, not an automated truth engine. Claims are extracted heuristically, source reachability does not prove accuracy, similarity is a review signal rather than proof of copying, and human verification remains essential.
+## Important limitations
 
-It does not provide arbitrary-person dossiers, private-address discovery, tracking, facial recognition, or location identification. Digital-footprint reviews must concern the user's own accounts or explicitly authorized public profiles.
+PERSONA is an evidence organization aid, not an automated truth engine. Extracted sentences are candidate claims. URL reachability is not proof of source reliability. Dates are text mentions. Human verification is essential. Do not submit confidential or highly sensitive material to the public free demo.
 
-## Privacy and security
+Digital-footprint review is restricted to the user's own accounts or explicitly authorized public profiles. The application does not support arbitrary-person dossiers, private-address discovery, tracking, facial recognition or location identification.
 
-The source bundle includes `PRIVACY.md`, `SECURITY.md`, tests, a CI workflow, architecture notes, deployment notes, upload limits, URL safety checks, session isolation, and data deletion controls. Do not submit highly sensitive or confidential records to this public demonstration instance.
-
-## Repository layout
-
-- `Dockerfile` — root deployment image definition
-- `render.yaml` — free Render service blueprint
-- `release/source-parts/` — source archive in base64 text fragments
-- Reassembled source includes `app/`, `data/`, `migrations/`, `tests/`, and detailed docs.
-
-## License
-
-No license is granted. All rights reserved unless a separate license is added.
+See [ARCHITECTURE.md](ARCHITECTURE.md), [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md).
