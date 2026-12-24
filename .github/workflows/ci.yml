@@ -1,7 +1,7 @@
 name: PERSONA checks
 on:
   push:
-    branches: [main]
+    branches: [main, evaluation-v1.0]
   pull_request:
   workflow_dispatch:
 jobs:
@@ -13,5 +13,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: python -m compileall -q main.py
+      - run: python -m compileall -q main.py evaluation
       - run: pytest -q
+      - run: python evaluation/run_evaluation.py --json-out /tmp/persona-evaluation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: persona-synthetic-evaluation
+          path: /tmp/persona-evaluation.json
+          retention-days: 30
