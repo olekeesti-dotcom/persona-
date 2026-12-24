@@ -64,7 +64,7 @@ def test_simple_russian_operator_interface():
     page = response.text
     assert 'lang="ru"' in page
     assert "Что нужно проверить?" in page
-    assert "ПРОВЕРИТЬ МАТЕРИАЛ" in page
+    assert "НАЙТИ И ПРОВЕРИТЬ" in page
     assert "Прикрепить файл" in page
     assert "Искать в интернете" in page
     assert "Прикрепить документы" in page
