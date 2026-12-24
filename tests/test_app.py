@@ -64,6 +64,15 @@ def test_simple_russian_operator_interface():
     page = response.text
     assert 'lang="ru"' in page
     assert "Что нужно проверить?" in page
-    assert "ПРОВЕРИТЬ МАТЕРИАЛ" in page
-    assert "Прикрепить файл" in page
-    assert "не ищет самостоятельно по всему интернету" in page
+    assert "НАЙТИ И ПРОВЕРИТЬ" in page
+    assert "Прикрепить документы" in page
+    assert "Искать в интернете" in page
+    assert "Прикрепить документы" in page
+
+def test_batch_upload_requires_consent():
+    r = client.post("/api/analyze/uploads", data={"consent":"false"})
+    assert r.status_code in (400, 422)
+
+def test_public_search_rejects_short_query():
+    r = client.get("/api/search?q=ab")
+    assert r.status_code == 400
