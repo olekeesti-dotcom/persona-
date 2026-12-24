@@ -209,8 +209,21 @@ async def analyze_uploads(request:Request,response:Response,consent:bool=Form(Fa
   except Exception: raise HTTPException(400,"Could not read one of the selected documents.")
   if not text.strip(): raise HTTPException(400,"One of the selected files contains no extractable text.")
   results.append(add_record(text,name,"User upload",sid))
+ comparisons=[]
+ for i,left in enumerate(results):
+  for right in results[i+1:]:
+   ld=left["documents"][0]; rd=right["documents"][0]
+   if ld["sha256"]==rd["sha256"]:
+    comparisons.append({"type":"exact_duplicate","documents":[left["title"],right["title"]],"message":"These files contain identical extracted text; count them as one text record, not independent confirmation."})
+   ldates=set(ld.get("dates",[])); rdates=set(rd.get("dates",[]))
+   if ldates and rdates and ldates!=rdates:
+    comparisons.append({"type":"date_difference","documents":[left["title"],right["title"]],"message":"The documents mention different dates. Check whether they refer to publication, reporting or event dates."})
+   for lc in left["claims"]:
+    for rc in right["claims"]:
+     if difflib.SequenceMatcher(None,lc["text"].lower(),rc["text"].lower()).ratio()>=.88:
+      comparisons.append({"type":"similar_claim","documents":[left["title"],right["title"]],"message":"The documents contain very similar wording. This is a review lead, not proof of independent corroboration."})
  response.set_cookie(COOKIE,sid,httponly=True,secure=request.url.scheme=="https",samesite="strict",max_age=7*86400)
- return {"count":len(results),"analyses":results,"message":"Documents processed separately. Compare their claims, dates and duplicate indicators in the results."}
+ return {"count":len(results),"analyses":results,"comparisons":comparisons,"message":"Documents processed and compared for identical text, similar wording and differing date mentions. Semantic contradictions still require human review."}
 
 @app.get("/api/search")
 async def public_search(q:str):
@@ -477,7 +490,9 @@ async function analyze() {
       data.append("consent", "true");
       const batch = await api("/api/analyze/uploads", {method:"POST",body:data});
       $("webResults").innerHTML += '<h2>Обработано документов: '+batch.count+'</h2>' +
-        batch.analyses.map((a,i)=>'<div class="item"><strong>'+esc(a.title)+'</strong><p>'+esc(a.report.summary)+'</p><p>'+a.claims.length+' утверждений; '+a.timeline.length+' дат.</p></div>').join("");
+        batch.analyses.map((a,i)=>'<div class="item"><strong>'+esc(a.title)+'</strong><p>'+esc(a.report.summary)+'</p><p>'+a.claims.length+' утверждений; '+a.timeline.length+' дат.</p></div>').join("") +
+        '<h2>Сравнение документов</h2>' +
+        (batch.comparisons.length ? batch.comparisons.map(c=>'<div class="item"><strong>'+esc(c.documents.join(" ↔ "))+'</strong><p>'+esc(c.message)+'</p></div>').join("") : '<p class="muted">Автоматических совпадений или различий дат не найдено. Это не доказывает, что документы согласуются.</p>');
     } else if (mode === "docs") {
       throw new Error("Прикрепи хотя бы один документ.");
     }
