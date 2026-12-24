@@ -65,7 +65,7 @@ def test_simple_russian_operator_interface():
     assert 'lang="ru"' in page
     assert "Что нужно проверить?" in page
     assert "НАЙТИ И ПРОВЕРИТЬ" in page
-    assert "Прикрепить файл" in page
+    assert "Прикрепить документы" in page
     assert "Искать в интернете" in page
     assert "Прикрепить документы" in page
 
